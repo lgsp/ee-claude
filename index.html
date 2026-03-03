@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MP2I — 4.2 Exploration exhaustive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Barlow+Condensed:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0c0f14;
+    --bg2:      #11161e;
+    --bg3:      #171e28;
+    --border:   #1e2d3d;
+    --accent:   #e8724a;   /* orange brûlé — couleur signature */
+    --accent2:  #56c8d8;   /* cyan */
+    --accent3:  #f0d060;   /* or */
+    --accent4:  #7ae08a;   /* vert */
+    --text:     #ccd6e8;
+    --text-dim: #4a6278;
+    --c:        #e8a060;
+    --ocaml:    #6ab4f0;
+    --tag-bg:   rgba(232,114,74,0.08);
+    --tag-border: rgba(232,114,74,0.28);
+    --mono:   'DM Mono', monospace;
+    --serif:  'Lora', serif;
+    --cond:   'Barlow Condensed', sans-serif;
+    --r:      6px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:var(--serif);font-size:17px;line-height:1.65;min-height:100vh}
+
+  #prog{position:fixed;top:0;left:0;height:4px;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:1000;transition:width .2s;box-shadow:0 0 10px var(--accent)}
+
+  /* ── HEADER ── */
+  header{background:linear-gradient(140deg,#0c0f14 0%,#1a100a 100%);border-bottom:1px solid var(--border);padding:3.5rem 2rem 2.5rem;text-align:center;position:relative;overflow:hidden}
+  header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% -10%,rgba(232,114,74,.07),transparent);pointer-events:none}
+  /* grid overlay */
+  header::after{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(232,114,74,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(232,114,74,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+  .breadcrumb{font-family:var(--cond);font-size:.78rem;letter-spacing:.12em;color:var(--text-dim);text-transform:uppercase;margin-bottom:1rem}
+  .breadcrumb a{color:var(--accent2);text-decoration:none}
+  .breadcrumb a:hover{text-decoration:underline}
+  h1{font-family:var(--cond);font-size:clamp(2rem,5vw,3.4rem);font-weight:700;color:#eef4ff;line-height:1.05;margin-bottom:.6rem}
+  h1 em{font-style:italic;background:linear-gradient(90deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .subtitle{font-family:var(--serif);font-size:1.05rem;color:var(--text-dim);font-style:italic;margin-bottom:1.5rem}
+
+  .pills{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
+  .pill{font-family:var(--mono);font-size:.7rem;padding:.22rem .7rem;border-radius:20px;border:1px solid;letter-spacing:.06em}
+  .ps2{color:var(--accent2);border-color:rgba(86,200,216,.3);background:rgba(86,200,216,.05)}
+  .pc{color:var(--c);border-color:rgba(232,160,96,.3);background:rgba(232,160,96,.05)}
+  .pml{color:var(--ocaml);border-color:rgba(106,180,240,.3);background:rgba(106,180,240,.05)}
+  .pbk{color:var(--accent);border-color:rgba(232,114,74,.3);background:rgba(232,114,74,.05)}
+
+  /* ── NAV ── */
+  nav.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.65rem;max-width:860px;margin:0 auto;padding:2rem 1.5rem 0}
+  .nav-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:.7rem .9rem;cursor:pointer;transition:border-color .2s,background .2s;text-align:center}
+  .nav-card:hover{border-color:var(--accent);background:rgba(232,114,74,.04)}
+  .nc-num{font-family:var(--mono);font-size:.68rem;color:var(--accent);letter-spacing:.1em;display:block;margin-bottom:.2rem}
+  .nc-title{font-family:var(--cond);font-size:.82rem;font-weight:500;color:var(--text);line-height:1.2}
+  .view-counter{font-family:var(--mono);font-size:.73rem;color:var(--text-dim);text-align:right;padding:.5rem 1.5rem 0;max-width:860px;margin:0 auto}
+  #seen-count{color:var(--accent)}
+
+  main{max-width:860px;margin:0 auto;padding:0 1.5rem 4rem}
+
+  /* ── SECTION ── */
+  .section{border:1px solid var(--border);border-radius:10px;background:var(--bg2);margin-top:2rem;overflow:hidden}
+  .section.seen{border-left:3px solid var(--accent)}
+  .sec-header{display:flex;align-items:center;gap:1rem;padding:1.2rem 1.5rem;cursor:pointer;user-select:none;border-bottom:1px solid transparent;transition:background .2s}
+  .sec-header:hover{background:rgba(255,255,255,.02)}
+  .sec-header.open{border-bottom-color:var(--border)}
+  .sec-num{font-family:var(--mono);font-size:.73rem;color:var(--accent);background:var(--tag-bg);border:1px solid var(--tag-border);padding:.18rem .55rem;border-radius:4px;flex-shrink:0}
+  .sec-title{font-family:var(--cond);font-size:1.1rem;font-weight:500;color:#d4e8ff;flex:1}
+  .sec-arrow{font-size:.72rem;color:var(--text-dim);transition:transform .3s}
+  .sec-arrow.open{transform:rotate(180deg)}
+  .sec-body{padding:1.5rem;display:none}
+  .sec-body.open{display:block}
+
+  /* ── TYPO ── */
+  h2{font-family:var(--cond);font-weight:700;font-size:1.4rem;color:var(--accent);letter-spacing:.03em;margin-bottom:.75rem;border-bottom:1px solid var(--border);padding-bottom:.4rem}
+  h3{font-family:var(--cond);font-weight:500;font-size:1.1rem;color:var(--accent2);margin:1.2rem 0 .5rem}
+  p{margin-bottom:.8rem}
+  strong{color:#ddeebb;font-weight:600}
+  em{color:var(--accent3);font-style:italic}
+  code{font-family:var(--mono);font-size:.82em;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:3px;padding:.1em .4em;color:var(--c)}
+  ul{margin:.5rem 0 .8rem 1.2rem}
+  ul li{margin-bottom:.3rem}
+
+  .callout{border-left:3px solid var(--accent);background:rgba(232,114,74,.04);padding:.75rem 1rem;border-radius:0 var(--r) var(--r) 0;margin:1rem 0;font-size:.92rem}
+  .callout-cyan{border-left-color:var(--accent2);background:rgba(86,200,216,.04)}
+  .callout-gold{border-left-color:var(--accent3);background:rgba(240,208,96,.04)}
+  .callout-green{border-left-color:var(--accent4);background:rgba(122,224,138,.04)}
+  .callout-title{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.3rem}
+  .callout-cyan .callout-title{color:var(--accent2)}
+  .callout-gold .callout-title{color:var(--accent3)}
+  .callout-green .callout-title{color:var(--accent4)}
+
+  .tbl-wrap{overflow-x:auto;margin:1rem 0}
+  table{width:100%;border-collapse:collapse;font-size:.87rem}
+  th{background:var(--bg3);color:var(--accent);font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:.6rem 1rem;text-align:left;border-bottom:2px solid var(--border)}
+  td{padding:.55rem 1rem;border-bottom:1px solid var(--border);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.012)}
+  .ok{color:var(--accent4);font-family:var(--mono)}
+  .warn{color:var(--accent3);font-family:var(--mono)}
+  .bad{color:#f07878;font-family:var(--mono)}
+
+  /* ── VIZ ── */
+  .viz-tabs{display:flex;gap:.3rem;margin-bottom:1rem;flex-wrap:wrap}
+  .viz-tab{font-family:var(--mono);font-size:.73rem;padding:.3rem .8rem;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--text-dim);cursor:pointer;transition:all .15s}
+  .viz-tab.active{border-color:var(--accent);color:var(--accent);background:var(--tag-bg)}
+  .viz-panel{display:none}
+  .viz-panel.active{display:block}
+
+  /* N-Queens grid */
+  .queens-grid{display:inline-grid;gap:2px;margin:.75rem 0}
+  .queens-grid .cell{width:42px;height:42px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;transition:background .18s,transform .18s;cursor:default}
+  .cell.light{background:#1e2d3d}
+  .cell.dark{background:#162230}
+  .cell.queen{background:rgba(232,114,74,.2);border:1.5px solid rgba(232,114,74,.5)}
+  .cell.queen span{animation:queenpop .25s ease}
+  .cell.attack{background:rgba(240,112,112,.08)}
+  .cell.current{border:1.5px solid rgba(86,200,216,.5);background:rgba(86,200,216,.08)}
+  @keyframes queenpop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+
+  .queens-wrap{overflow-x:auto;padding:.25rem 0}
+  .queens-controls{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.75rem}
+  .queens-info{font-family:var(--mono);font-size:.78rem;color:var(--text-dim);padding:.5rem .75rem;background:var(--bg3);border-radius:var(--r);margin-top:.5rem;min-height:2rem}
+  .queens-stats{display:flex;gap:1.5rem;flex-wrap:wrap;font-family:var(--mono);font-size:.78rem;margin-top:.5rem}
+  .stat-item{display:flex;flex-direction:column;gap:.15rem}
+  .stat-lbl{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em}
+  .stat-v{color:var(--accent3);font-size:1.1rem}
+
+  /* speed slider */
+  .slider-row{display:flex;align-items:center;gap:.75rem;font-family:var(--mono);font-size:.78rem}
+  .slider-row label{color:var(--text-dim);min-width:90px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+  .slider-val{color:var(--accent3);min-width:40px}
+
+  /* Sudoku grid */
+  .sudoku-outer{display:inline-grid;grid-template-columns:repeat(3,1fr);gap:3px;background:var(--accent);border:2px solid var(--accent);border-radius:4px;padding:2px}
+  .sudoku-box{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);padding:1px}
+  .sudoku-cell{width:38px;height:38px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.9rem;cursor:default;transition:background .15s}
+  .sudoku-cell.given{color:var(--accent3);font-weight:500}
+  .sudoku-cell.solved{color:var(--accent4)}
+  .sudoku-cell.active{background:rgba(86,200,216,.15);color:var(--accent2)}
+  .sudoku-cell.conflict{background:rgba(240,112,112,.15);color:#f07878}
+  .sudoku-wrap{overflow-x:auto;padding:.25rem}
+
+  /* maze */
+  .maze-canvas{display:block;max-width:100%;border-radius:4px;cursor:pointer}
+
+  /* ── BUTTONS ── */
+  .btn{font-family:var(--mono);font-size:.76rem;padding:.33rem .8rem;border-radius:var(--r);border:1px solid;cursor:pointer;transition:all .15s;letter-spacing:.04em}
+  .btn-o{color:var(--accent);border-color:rgba(232,114,74,.4);background:rgba(232,114,74,.07)}
+  .btn-o:hover{background:rgba(232,114,74,.16)}
+  .btn-c{color:var(--accent2);border-color:rgba(86,200,216,.4);background:rgba(86,200,216,.07)}
+  .btn-c:hover{background:rgba(86,200,216,.16)}
+  .btn-g{color:var(--accent4);border-color:rgba(122,224,138,.4);background:rgba(122,224,138,.07)}
+  .btn-g:hover{background:rgba(122,224,138,.16)}
+  .btn-y{color:var(--accent3);border-color:rgba(240,208,96,.4);background:rgba(240,208,96,.07)}
+  .btn-y:hover{background:rgba(240,208,96,.16)}
+  .btn-d{color:var(--text-dim);border-color:var(--border);background:transparent}
+  .btn-d:hover{color:var(--text);border-color:var(--text-dim)}
+  .ctrl{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.75rem}
+
+  /* ── LANG / CODE ── */
+  .lang-tabs{display:flex;gap:0;margin:1rem 0 0;border-bottom:1px solid var(--border)}
+  .lang-tab{font-family:var(--mono);font-size:.76rem;padding:.48rem 1rem;cursor:pointer;border:1px solid transparent;border-bottom:none;border-radius:4px 4px 0 0;color:var(--text-dim);background:transparent;margin-bottom:-1px;transition:all .15s}
+  .lang-tab.c-tab.active{color:var(--c);border-color:var(--border);border-bottom-color:var(--bg2);background:var(--bg2)}
+  .lang-tab.ml-tab.active{color:var(--ocaml);border-color:var(--border);border-bottom-color:var(--bg2);background:var(--bg2)}
+  .lang-pane{display:none}
+  .lang-pane.active{display:block}
+
+  .code-block{margin:1rem 0;border-radius:var(--r);border:1px solid var(--border);overflow:hidden}
+  .code-header{display:flex;align-items:center;gap:.55rem;padding:.5rem 1rem;background:var(--bg3);border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .code-lang{font-family:var(--mono);font-size:.68rem;padding:.13rem .5rem;border-radius:3px;text-transform:uppercase;letter-spacing:.08em;font-weight:500}
+  .lang-c{color:var(--c);background:rgba(232,160,96,.12);border:1px solid rgba(232,160,96,.25)}
+  .lang-ocaml{color:var(--ocaml);background:rgba(106,180,240,.12);border:1px solid rgba(106,180,240,.25)}
+  .code-filename{font-family:var(--mono);font-size:.73rem;color:var(--text-dim);flex:1}
+  .code-actions{display:flex;gap:.35rem;margin-left:auto}
+  .code-editor{font-family:var(--mono);font-size:.8rem;background:var(--bg);color:var(--text);border:none;outline:none;resize:vertical;width:100%;padding:1rem;line-height:1.6;tab-size:2;min-height:220px;caret-color:var(--accent)}
+  .code-output{border-top:1px solid var(--border);background:#090d12;padding:.7rem 1rem;font-family:var(--mono);font-size:.78rem;color:#90c890;white-space:pre-wrap;min-height:2.5rem;display:none}
+  .code-output.visible{display:block}
+
+  /* ── QCM ── */
+  .qcm-progress{font-family:var(--mono);font-size:.7rem;color:var(--text-dim);margin-bottom:1rem}
+  .qcm-q{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:1.1rem 1.2rem;margin-bottom:1rem}
+  .qcm-q p{margin-bottom:.75rem;font-size:.95rem}
+  .qcm-option{display:flex;align-items:center;gap:.65rem;padding:.42rem .7rem;border-radius:var(--r);cursor:pointer;margin-bottom:.32rem;border:1px solid var(--border);background:var(--bg);transition:all .15s;font-size:.88rem}
+  .qcm-option:hover{border-color:var(--accent2);background:rgba(86,200,216,.05)}
+  .qcm-option.correct{border-color:var(--accent4);background:rgba(122,224,138,.08);color:var(--accent4)}
+  .qcm-option.wrong{border-color:#f07878;background:rgba(240,120,120,.08);color:#f07878}
+  .qcm-option input{accent-color:var(--accent4)}
+  .qcm-explain{font-size:.83rem;font-style:italic;color:var(--text-dim);margin-top:.5rem;padding:.5rem .7rem;background:var(--bg);border-left:3px solid var(--border);border-radius:0 3px 3px 0}
+  .qcm-controls{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
+  .score-bar{height:7px;border-radius:4px;background:var(--border);margin:.5rem 0;overflow:hidden}
+  .score-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+
+  /* contact */
+  .contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-top:1rem}
+  .contact-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:1rem;text-align:center}
+  .contact-icon{font-size:1.5rem;display:block;margin-bottom:.4rem}
+  .contact-title{font-family:var(--cond);font-weight:500;color:var(--accent2)}
+  .contact-sub{font-size:.8rem;color:var(--text-dim);margin:.2rem 0 .6rem}
+  .contact-card img{width:110px;height:110px;margin:.5rem auto;display:block}
+  .contact-link{font-family:var(--mono);font-size:.71rem;color:var(--accent);text-decoration:none}
+  .contact-link:hover{text-decoration:underline}
+
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+  /* tree of calls mini-viz */
+  #call-tree-svg{display:block;max-width:100%}
+  .call-node{font-family:var(--mono);font-size:10px}
+</style>
+</head>
+<body>
+
+<div id="prog"></div>
+
+<header>
+  <div class="breadcrumb">
+    <a href="#">MP2I / MPI — Informatique</a> ›
+    <a href="#">4. Algorithmique</a> ›
+    4.2 Exploration exhaustive
+  </div>
+  <h1>Exploration <em>Exhaustive</em></h1>
+  <p class="subtitle">Backtracking, élagage, séparation-évaluation — explorer intelligemment un espace de solutions.</p>
+  <div class="pills">
+    <span class="pill ps2">S2</span>
+    <span class="pill pbk">Backtracking</span>
+    <span class="pill pbk">Branch &amp; Bound</span>
+    <span class="pill pc">C99</span>
+    <span class="pill pml">OCaml</span>
+  </div>
+</header>
+
+<nav class="cards">
+  <div class="nav-card" onclick="openSection(0)"><span class="nc-num">01</span><span class="nc-title">Programme officiel</span></div>
+  <div class="nav-card" onclick="openSection(1)"><span class="nc-num">02</span><span class="nc-title">Simulateurs interactifs</span></div>
+  <div class="nav-card" onclick="openSection(2)"><span class="nc-num">03</span><span class="nc-title">Cours — Rappels</span></div>
+  <div class="nav-card" onclick="openSection(3)"><span class="nc-num">04</span><span class="nc-title">Code C &amp; OCaml</span></div>
+  <div class="nav-card" onclick="openSection(4)"><span class="nc-num">05</span><span class="nc-title">Auto-évaluation</span></div>
+  <div class="nav-card" onclick="openSection(5)"><span class="nc-num">06</span><span class="nc-title">Contact</span></div>
+</nav>
+<div class="view-counter"><span id="seen-count">0</span> / 6 vus</div>
+
+<main>
+
+<!-- ══════════════════ 01 — PROGRAMME ══════════════════ -->
+<div class="section" id="sec-0"><div class="sec-header" onclick="toggleSection(0)"><span class="sec-num">01</span><span class="sec-title">Notions du programme officiel</span><span class="sec-arrow" id="arr-0">▼</span></div>
+<div class="sec-body" id="body-0">
+  <p>Extrait exact du <strong>BO 2021</strong> — section <strong>4.2 Exploration exhaustive</strong>.</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Notion</th><th>Commentaires officiels</th><th>Période</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Exploration exhaustive par backtracking</strong> (retour sur trace)</td>
+        <td>On présente la méthode générale : construire une solution pas à pas, <em>revenir en arrière</em> dès qu'une contrainte est violée. La structure est un <em>arbre de recherche</em> implicite. Exemples : coloration de graphe, N-reines, problème du sac à dos (version exacte).</td>
+        <td><span class="pill ps2" style="font-size:.7rem">S2</span></td>
+      </tr>
+      <tr>
+        <td><strong>Élagage (pruning)</strong></td>
+        <td>Techniques pour couper les branches de l'arbre de recherche qui ne peuvent pas mener à une solution valide. L'élagage est la différence entre un backtracking naïf et un algorithme efficace en pratique.</td>
+        <td><span class="pill ps2" style="font-size:.7rem">S2</span></td>
+      </tr>
+      <tr>
+        <td><strong>Séparation et évaluation</strong> (Branch &amp; Bound)</td>
+        <td>Généralisation du backtracking pour les problèmes d'<em>optimisation</em> : maintenir une borne supérieure (ou inférieure) de la solution optimale pour élaguer davantage de branches. Exemple : voyageur de commerce exact, sac à dos.</td>
+        <td><span class="pill ps2" style="font-size:.7rem">S2</span></td>
+      </tr>
+    </tbody>
+  </table></div>
+  <div class="callout">
+    <div class="callout-title">Point clé du programme</div>
+    Le BO insiste sur la <strong>structure d'arbre de recherche</strong> et sur l'importance de l'<strong>élagage</strong> pour rendre l'exploration exhaustive tractable en pratique. La complexité pire-cas reste exponentielle, mais l'élagage peut réduire drastiquement le nombre de nœuds explorés.
+  </div>
+</div></div>
+
+<!-- ══════════════════ 02 — SIMULATEURS ══════════════════ -->
+<div class="section" id="sec-1"><div class="sec-header" onclick="toggleSection(1)"><span class="sec-num">02</span><span class="sec-title">Simulateurs interactifs</span><span class="sec-arrow" id="arr-1">▼</span></div>
+<div class="sec-body" id="body-1">
+  <div class="viz-tabs">
+    <button class="viz-tab active" onclick="showViz('queens')">N-Reines</button>
+    <button class="viz-tab" onclick="showViz('sudoku')">Sudoku</button>
+    <button class="viz-tab" onclick="showViz('maze')">Labyrinthe</button>
+  </div>
+
+  <!-- N-REINES -->
+  <div class="viz-panel active" id="vp-queens">
+    <p style="font-size:.9rem;margin-bottom:.75rem">Placer N reines sur un échiquier N×N sans qu'aucune n'attaque une autre. Observez le <strong>backtracking</strong> colonne par colonne.</p>
+    <div class="ctrl">
+      <div class="slider-row" style="flex:1">
+        <label>N =</label>
+        <input type="range" id="q-n" min="4" max="10" value="6" oninput="document.getElementById('q-n-val').textContent=this.value;queensInit()">
+        <span class="slider-val" id="q-n-val">6</span>
+      </div>
+      <div class="slider-row" style="flex:1">
+        <label>Vitesse :</label>
+        <input type="range" id="q-speed" min="30" max="600" value="180" oninput="document.getElementById('q-speed-val').textContent=this.value">
+        <span class="slider-val" id="q-speed-val">180</span><span style="color:var(--text-dim);font-family:var(--mono);font-size:.68rem">ms</span>
+      </div>
+    </div>
+    <div class="ctrl">
+      <button class="btn btn-o" id="q-btn-play" onclick="queensToggle()">▶ Démarrer</button>
+      <button class="btn btn-c" onclick="queensNextSol()">→ Solution suivante</button>
+      <button class="btn btn-d" onclick="queensInit()">↺ Reset</button>
+      <button class="btn btn-y" id="q-btn-all" onclick="queensCountAll()">∑ Compter toutes</button>
+    </div>
+    <div class="queens-wrap"><div id="queens-grid" class="queens-grid"></div></div>
+    <div class="queens-stats" id="q-stats">
+      <div class="stat-item"><span class="stat-lbl">Appels récursifs</span><span class="stat-v" id="q-calls">0</span></div>
+      <div class="stat-item"><span class="stat-lbl">Retours arrière</span><span class="stat-v" id="q-backs">0</span></div>
+      <div class="stat-item"><span class="stat-lbl">Solutions trouvées</span><span class="stat-v" id="q-sols">0</span></div>
+      <div class="stat-item"><span class="stat-lbl">Total solutions</span><span class="stat-v" id="q-total">?</span></div>
+    </div>
+    <div class="queens-info" id="q-info">Appuyez sur ▶ Démarrer pour lancer le backtracking.</div>
+  </div>
+
+  <!-- SUDOKU -->
+  <div class="viz-panel" id="vp-sudoku">
+    <p style="font-size:.9rem;margin-bottom:.75rem">Résolution d'un Sudoku par <strong>backtracking</strong> : choisir la case vide avec le moins de candidats (heuristique MRV), essayer chaque valeur, revenir en arrière si contradiction.</p>
+    <div class="ctrl">
+      <button class="btn btn-o" id="sdk-btn" onclick="sdkToggle()">▶ Résoudre</button>
+      <button class="btn btn-c" onclick="sdkStep()">→ Étape</button>
+      <button class="btn btn-d" onclick="sdkReset()">↺ Reset</button>
+      <button class="btn btn-y" onclick="sdkNew()">⊞ Nouveau puzzle</button>
+    </div>
+    <div class="sudoku-wrap"><div id="sudoku-board"></div></div>
+    <div class="queens-stats" id="sdk-stats" style="margin-top:.75rem">
+      <div class="stat-item"><span class="stat-lbl">Appels</span><span class="stat-v" id="sdk-calls">0</span></div>
+      <div class="stat-item"><span class="stat-lbl">Retours arrière</span><span class="stat-v" id="sdk-backs">0</span></div>
+      <div class="stat-item"><span class="stat-lbl">Étapes totales</span><span class="stat-v" id="sdk-steps">0</span></div>
+    </div>
+    <div class="queens-info" id="sdk-info">Un puzzle Sudoku. Appuyez sur ▶ Résoudre.</div>
+  </div>
+
+  <!-- LABYRINTHE -->
+  <div class="viz-panel" id="vp-maze">
+    <p style="font-size:.9rem;margin-bottom:.75rem">Exploration d'un labyrinthe par <strong>backtracking DFS</strong>. En orange : chemin courant. En gris : cases visitées (backtrack). En vert : solution.</p>
+    <div class="ctrl">
+      <button class="btn btn-o" id="mz-btn" onclick="mazeToggle()">▶ Explorer</button>
+      <button class="btn btn-c" onclick="mazeStep()">→ Étape</button>
+      <button class="btn btn-d" onclick="mazeGenerate()">⊞ Nouveau labyrinthe</button>
+    </div>
+    <div class="canvas-wrap" style="padding:.5rem"><canvas id="maze-canvas" class="maze-canvas" width="580" height="340"></canvas></div>
+    <div class="queens-stats" id="mz-stats" style="margin-top:.5rem">
+      <div class="stat-item"><span class="stat-lbl">Cases visitées</span><span class="stat-v" id="mz-visited">0</span></div>
+      <div class="stat-item"><span class="stat-lbl">Retours arrière</span><span class="stat-v" id="mz-backs">0</span></div>
+      <div class="stat-item"><span class="stat-lbl">Longueur chemin</span><span class="stat-v" id="mz-path">0</span></div>
+    </div>
+    <div class="queens-info" id="mz-info">Labyrinthe généré. Appuyez sur ▶ Explorer.</div>
+  </div>
+</div></div>
+
+<!-- ══════════════════ 03 — COURS ══════════════════ -->
+<div class="section" id="sec-2"><div class="sec-header" onclick="toggleSection(2)"><span class="sec-num">03</span><span class="sec-title">Cours — Rappels et définitions</span><span class="sec-arrow" id="arr-2">▼</span></div>
+<div class="sec-body" id="body-2">
+
+  <h2>4.2.1 — Principe du backtracking</h2>
+  <p>L'<strong>exploration exhaustive par backtracking</strong> (retour sur trace) construit une solution de façon incrémentale. À chaque étape, on choisit une décision partielle ; si elle mène à une impasse (violation de contrainte), on <em>revient en arrière</em> et on essaie une autre décision.</p>
+
+  <div class="callout callout-cyan">
+    <div class="callout-title">Schéma général (récursif)</div>
+    <code>résoudre(état) :</code><br>
+    <code>&nbsp;&nbsp;si état est une solution complète → enregistrer / retourner</code><br>
+    <code>&nbsp;&nbsp;pour chaque choix possible c :</code><br>
+    <code>&nbsp;&nbsp;&nbsp;&nbsp;si est_valide(état + c) :</code><br>
+    <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;appliquer c à état</code><br>
+    <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;résoudre(état)</code><br>
+    <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;annuler c  ← <strong>backtrack</strong></code>
+  </div>
+
+  <p>L'espace de recherche est un <strong>arbre implicite</strong> (arbre de décision). Les feuilles correspondent soit à des solutions complètes, soit à des impasses (dead ends).</p>
+
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Terme</th><th>Définition</th></tr></thead>
+    <tbody>
+      <tr><td><strong>État</strong></td><td>Construction partielle de la solution à un instant donné.</td></tr>
+      <tr><td><strong>Contrainte</strong></td><td>Condition que toute solution complète doit satisfaire.</td></tr>
+      <tr><td><strong>Backtrack</strong></td><td>Annuler le dernier choix et essayer le suivant.</td></tr>
+      <tr><td><strong>Élagage (pruning)</strong></td><td>Détecter <em>tôt</em> qu'une branche ne peut mener à aucune solution → ne pas l'explorer.</td></tr>
+      <tr><td><strong>Heuristique</strong></td><td>Stratégie de choix de la prochaine variable / valeur pour accélérer (MRV, LCV…).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Problème des N-reines</h3>
+  <p>Placer N reines sur un échiquier N×N sans qu'aucune n'en attaque une autre. On fixe une reine par colonne et on cherche la ligne pour chaque colonne :</p>
+  <div class="callout callout-gold">
+    <div class="callout-title">Contraintes</div>
+    <ul style="margin:.3rem 0 0 1rem">
+      <li>Pas deux reines sur la même ligne</li>
+      <li>Pas deux reines sur la même diagonale descendante</li>
+      <li>Pas deux reines sur la même diagonale montante</li>
+    </ul>
+    L'<strong>élagage</strong> : si la ligne tentée est déjà occupée par une reine précédente (ligne, diagonale), on passe directement à la ligne suivante sans explorer les colonnes restantes.
+  </div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>N</th><th>Solutions</th><th>Nœuds sans élagage</th><th>Nœuds avec élagage (approx.)</th></tr></thead>
+    <tbody>
+      <tr><td>4</td><td class="ok">2</td><td class="warn">256</td><td class="ok">~8</td></tr>
+      <tr><td>6</td><td class="ok">4</td><td class="bad">46 656</td><td class="ok">~52</td></tr>
+      <tr><td>8</td><td class="ok">92</td><td class="bad">16 777 216</td><td class="ok">~2 057</td></tr>
+      <tr><td>12</td><td class="ok">14 200</td><td class="bad">8.9 × 10¹²</td><td class="ok">~3 M</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 style="margin-top:1.5rem">4.2.2 — Élagage (Pruning)</h2>
+  <p>L'élagage est la technique centrale qui distingue un backtracking pratiquement efficace d'une énumération aveugle. On identifie <em>avant</em> de descendre dans une branche qu'elle ne peut mener à aucune solution.</p>
+
+  <div class="callout callout-green">
+    <div class="callout-title">Critères d'élagage courants</div>
+    <ul style="margin:.3rem 0 0 1rem">
+      <li><strong>Cohérence locale</strong> : la décision partielle viole une contrainte → couper.</li>
+      <li><strong>Forward checking</strong> : après chaque affectation, vérifier que les variables restantes ont encore au moins une valeur possible.</li>
+      <li><strong>Borne sur la valeur optimale</strong> (Branch &amp; Bound) : si la borne inférieure dépasse la meilleure solution connue → couper.</li>
+    </ul>
+  </div>
+
+  <h2 style="margin-top:1.5rem">4.2.3 — Séparation et évaluation (Branch &amp; Bound)</h2>
+  <p>Pour les problèmes d'<strong>optimisation</strong> (minimiser ou maximiser), le Branch &amp; Bound étend le backtracking :</p>
+  <div class="callout">
+    <div class="callout-title">Principe</div>
+    <ul style="margin:.3rem 0 0 1rem">
+      <li><strong>Séparation (Branch)</strong> : diviser le problème en sous-problèmes (comme backtracking).</li>
+      <li><strong>Évaluation (Bound)</strong> : calculer une borne de la meilleure solution dans ce sous-arbre.</li>
+      <li><strong>Élagage</strong> : si la borne est pire que la meilleure solution connue (<em>incumbent</em>), couper la branche.</li>
+    </ul>
+  </div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Algorithme</th><th>Problème visé</th><th>Type</th><th>Complexité pire cas</th></tr></thead>
+    <tbody>
+      <tr><td>Backtracking pur</td><td>Satisfaction de contraintes</td><td>Décision</td><td class="bad">Exponentiel</td></tr>
+      <tr><td>Backtracking + élagage</td><td>CSP (coloration, N-reines…)</td><td>Décision</td><td class="warn">Exponentiel, meilleur en pratique</td></tr>
+      <tr><td>Branch &amp; Bound</td><td>Optimisation (sac à dos, TSP exact…)</td><td>Optimisation</td><td class="warn">Exponentiel, efficace en pratique</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Sac à dos 0/1 par Branch &amp; Bound</h3>
+  <p>On trie les objets par ratio valeur/poids décroissant. La borne supérieure d'un nœud se calcule en prenant la solution partielle + la relaxation fractionnaire des objets restants.</p>
+  <div class="callout callout-cyan">
+    <div class="callout-title">Borne supérieure (relaxation fractionnaire)</div>
+    <code>borne(état) = valeur_courante + somme des objets restants (+ fraction du dernier si nécessaire)</code><br>
+    Si <code>borne(état) ≤ meilleure_valeur_connue</code> → élaguer.
+  </div>
+
+</div></div>
+
+<!-- ══════════════════ 04 — CODE ══════════════════ -->
+<div class="section" id="sec-3"><div class="sec-header" onclick="toggleSection(3)"><span class="sec-num">04</span><span class="sec-title">Exemples de code en C et OCaml</span><span class="sec-arrow" id="arr-3">▼</span></div>
+<div class="sec-body" id="body-3">
+
+  <h2>① Problème des N-reines — backtracking</h2>
+  <div class="lang-tabs">
+    <button class="lang-tab c-tab active" onclick="switchLang(this,'c1')">C99</button>
+    <button class="lang-tab ml-tab" onclick="switchLang(this,'c1')">OCaml</button>
+  </div>
+  <div class="lang-pane active" id="c1-c">
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang lang-c">C99</span><span class="code-filename">n_reines.c</span>
+        <div class="code-actions"><button class="btn btn-g" onclick="runCode(this)">▶ Simuler</button><button class="btn btn-c" onclick="downloadCode(this,'.c')">↓ .c</button><button class="btn btn-d" onclick="resetCode(this)">↺ Reset</button></div>
+      </div>
+      <textarea class="code-editor" spellcheck="false">
+#include <stdio.h>
+#include <stdbool.h>
+
+/* ── Problème des N-reines — backtracking avec élagage ──
+ *
+ * On place une reine par colonne.
+ * Invariant : reines[c] = ligne de la reine en colonne c,
+ *             pour c dans [0..col-1].
+ *
+ * Élagage : on vérifie avant d'appeler récursivement
+ *   que la reine (col, ligne) n'est pas en conflit
+ *   avec une reine déjà placée.
+ *
+ * Complexité : O(n!) pire cas, beaucoup moins en pratique.
+ *
+ * Précondition  : n >= 1
+ * Postcondition : nb_solutions contient le nombre de solutions
+ */
+#define NMAX 12
+int reines[NMAX];
+int nb_solutions = 0;
+long long nb_appels = 0, nb_retours = 0;
+
+/* est_valide : vérifie si (col, ligne) est compatible
+ * avec les reines déjà placées dans [0..col-1].
+ * Complexité : O(col)
+ */
+bool est_valide(int col, int ligne) {
+    for (int c = 0; c < col; c++) {
+        if (reines[c] == ligne)                    return false; /* même ligne */
+        if (reines[c] - ligne == c - col)          return false; /* diag. ↗ */
+        if (reines[c] - ligne == -(c - col))       return false; /* diag. ↘ */
+    }
+    return true;
+}
+
+/* placer : backtracking récursif
+ * col = colonne courante (0-indexée)
+ */
+void placer(int col, int n) {
+    nb_appels++;
+    if (col == n) {          /* toutes les reines placées → solution */
+        nb_solutions++;
+        if (nb_solutions == 1) {
+            printf("Première solution :");
+            for (int c = 0; c < n; c++) printf(" col%d→ligne%d", c, reines[c]);
+            printf("\n");
+        }
+        return;
+    }
+    for (int ligne = 0; ligne < n; ligne++) {
+        if (est_valide(col, ligne)) {  /* ÉLAGAGE ← sans ça, O(n^n) */
+            reines[col] = ligne;
+            placer(col + 1, n);        /* récursion */
+            /* backtrack implicite : reines[col] sera écrasé */
+        } else {
+            nb_retours++;              /* compter les pruning */
+        }
+    }
+}
+
+int main(void) {
+    for (int n = 4; n <= 10; n++) {
+        nb_solutions = 0; nb_appels = 0; nb_retours = 0;
+        placer(0, n);
+        printf("N=%2d : %5d solutions | appels=%8lld | élagages=%8lld\n",
+               n, nb_solutions, nb_appels, nb_retours);
+    }
+    return 0;
+}
+      </textarea>
+      <div class="code-output"></div>
+    </div>
+  </div>
+  <div class="lang-pane" id="c1-ml">
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang lang-ocaml">OCaml</span><span class="code-filename">n_reines.ml</span>
+        <div class="code-actions"><button class="btn btn-g" onclick="runCode(this)">▶ Simuler</button><button class="btn btn-c" onclick="downloadCode(this,'.ml')">↓ .ml</button><button class="btn btn-d" onclick="resetCode(this)">↺ Reset</button></div>
+      </div>
+      <textarea class="code-editor" spellcheck="false">
+(* Problème des N-reines en OCaml — backtracking fonctionnel
+ *
+ * On représente une solution partielle par une liste de lignes
+ * (la tête = colonne la plus récente).
+ *
+ * Invariant : |reines| = col,  reines.(i) = ligne de la reine colonne i
+ * Précondition : n >= 1
+ *)
+
+(* est_valide : int list -> int -> bool
+ * Vérifie que la reine en colonne (List.length reines)
+ * placée à 'ligne' est compatible avec les reines précédentes.
+ * col = colonne actuelle (= longueur de la liste actuelle)
+ *)
+let est_valide reines ligne =
+  let col = List.length reines in
+  List.for_all (fun (c, l) ->
+    l <> ligne &&                   (* pas même ligne *)
+    abs (l - ligne) <> abs (c - col) (* pas même diagonale *)
+  ) (List.mapi (fun i l -> (i, l)) (List.rev reines))
+
+(* placer : int list -> int -> int list list
+ * Retourne toutes les solutions complètes pour n reines.
+ * Accumule les solutions en ajoutant colonne par colonne.
+ *)
+let rec placer reines n =
+  let col = List.length reines in
+  if col = n then [reines]   (* solution complète *)
+  else
+    List.concat_map (fun ligne ->
+      if est_valide reines ligne then
+        placer (ligne :: reines) n  (* descendre : ajouter la reine *)
+        (* backtrack implicite : la récursion retourne des listes,
+           le choix est annulé en ne conservant que les succès *)
+      else []  (* ÉLAGAGE : branche abandonnée *)
+    ) (List.init n (fun i -> i))
+
+let () =
+  for n = 4 to 10 do
+    let sols = placer [] n in
+    Printf.printf "N=%2d : %5d solutions\n" n (List.length sols)
+  done;
+  (* Afficher la première solution pour n=6 *)
+  let sol6 = List.hd (placer [] 6) in
+  Printf.printf "\nPremière solution n=6 :";
+  List.iteri (fun col ligne ->
+    Printf.printf " col%d→ligne%d" (5 - col) ligne
+  ) sol6;
+  print_newline ()
+      </textarea>
+      <div class="code-output"></div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:1.5rem">② Sac à dos 0/1 — Branch &amp; Bound</h2>
+  <div class="lang-tabs">
+    <button class="lang-tab c-tab active" onclick="switchLang(this,'c2')">C99</button>
+    <button class="lang-tab ml-tab" onclick="switchLang(this,'c2')">OCaml</button>
+  </div>
+  <div class="lang-pane active" id="c2-c">
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang lang-c">C99</span><span class="code-filename">sac_a_dos_bnb.c</span>
+        <div class="code-actions"><button class="btn btn-g" onclick="runCode(this)">▶ Simuler</button><button class="btn btn-c" onclick="downloadCode(this,'.c')">↓ .c</button><button class="btn btn-d" onclick="resetCode(this)">↺ Reset</button></div>
+      </div>
+      <textarea class="code-editor" spellcheck="false">
+#include <stdio.h>
+#include <stdlib.h>
+
+/* ── Sac à dos 0/1 — Branch & Bound ──
+ *
+ * Problème : choisir un sous-ensemble d'objets maximisant la valeur
+ *   totale sans dépasser la capacité W.
+ * NP-difficile → on utilise Branch & Bound pour l'optimum exact.
+ *
+ * Borne supérieure (relaxation fractionnaire) :
+ *   On peut prendre une fraction du prochain objet.
+ *   Invariant : borne_sup >= valeur optimale réelle (admissibilité)
+ *
+ * Élagage : si borne_sup <= meilleure_valeur_connue → couper.
+ *
+ * Précondition : objets triés par ratio v/p décroissant
+ * Postcondition : meilleure_valeur = valeur optimale, meilleur_choix = solution
+ */
+typedef struct { int poids; int valeur; double ratio; } Objet;
+#define N 6
+Objet objets[N] = {{2,10,5.0},{3,15,5.0},{5,20,4.0},{4,12,3.0},{6,15,2.5},{3,6,2.0}};
+int W = 10;
+
+int meilleure_valeur = 0;
+int meilleur_choix[N];
+int choix_courant[N];
+long long nb_noeuds = 0, nb_elagages = 0;
+
+/* Comparateur pour tri décroissant par ratio v/p */
+int cmp_ratio(const void *a, const void *b) {
+    double diff = ((Objet*)b)->ratio - ((Objet*)a)->ratio;
+    return (diff > 0) - (diff < 0);
+}
+
+/* Borne supérieure par relaxation fractionnaire — O(n) */
+double borne_sup(int idx, int poids_restant, double valeur_courante) {
+    double borne = valeur_courante;
+    for (int i = idx; i < N; i++) {
+        if (objets[i].poids <= poids_restant) {
+            poids_restant -= objets[i].poids;
+            borne += objets[i].valeur;
+        } else {
+            /* prendre la fraction possible */
+            borne += (double)objets[i].valeur * poids_restant / objets[i].poids;
+            break;
+        }
+    }
+    return borne;
+}
+
+/* Branch & Bound récursif
+ * idx          = indice de l'objet courant
+ * poids_restant = capacité restante
+ * valeur        = valeur accumulée
+ */
+void bnb(int idx, int poids_restant, int valeur) {
+    nb_noeuds++;
+    if (idx == N || poids_restant == 0) {
+        if (valeur > meilleure_valeur) {
+            meilleure_valeur = valeur;
+            for (int i = 0; i < N; i++) meilleur_choix[i] = choix_courant[i];
+        }
+        return;
+    }
+    /* ÉLAGAGE par borne supérieure */
+    if (borne_sup(idx, poids_restant, valeur) <= meilleure_valeur) {
+        nb_elagages++;
+        return;
+    }
+    /* Branche 1 : prendre l'objet idx (si possible) */
+    if (objets[idx].poids <= poids_restant) {
+        choix_courant[idx] = 1;
+        bnb(idx+1, poids_restant - objets[idx].poids, valeur + objets[idx].valeur);
+    }
+    /* Branche 2 : ne pas prendre l'objet idx */
+    choix_courant[idx] = 0;
+    bnb(idx+1, poids_restant, valeur);
+}
+
+int main(void) {
+    qsort(objets, N, sizeof(Objet), cmp_ratio);
+    printf("Objets (triés par ratio v/p) :\n");
+    printf("  %-4s %-6s %-6s %-6s\n","Idx","Poids","Valeur","Ratio");
+    for (int i = 0; i < N; i++)
+        printf("  %-4d %-6d %-6d %-6.2f\n", i, objets[i].poids, objets[i].valeur, objets[i].ratio);
+    printf("Capacité W = %d\n\n", W);
+
+    bnb(0, W, 0);
+
+    printf("=== Résultat Branch & Bound ===\n");
+    printf("Valeur optimale : %d\n", meilleure_valeur);
+    printf("Objets sélectionnés : ");
+    int poids_total = 0;
+    for (int i = 0; i < N; i++) {
+        if (meilleur_choix[i]) {
+            printf("obj%d(p=%d,v=%d) ", i, objets[i].poids, objets[i].valeur);
+            poids_total += objets[i].poids;
+        }
+    }
+    printf("\nPoids total : %d / %d\n", poids_total, W);
+    printf("Nœuds explorés : %lld | Élagages : %lld\n", nb_noeuds, nb_elagages);
+    return 0;
+}
+      </textarea>
+      <div class="code-output"></div>
+    </div>
+  </div>
+  <div class="lang-pane" id="c2-ml">
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang lang-ocaml">OCaml</span><span class="code-filename">sac_a_dos_bnb.ml</span>
+        <div class="code-actions"><button class="btn btn-g" onclick="runCode(this)">▶ Simuler</button><button class="btn btn-c" onclick="downloadCode(this,'.ml')">↓ .ml</button><button class="btn btn-d" onclick="resetCode(this)">↺ Reset</button></div>
+      </div>
+      <textarea class="code-editor" spellcheck="false">
+(* Sac à dos 0/1 — Branch & Bound en OCaml
+ *
+ * Invariant : objets triés par ratio valeur/poids décroissant.
+ * Borne supérieure admissible : relaxation fractionnaire.
+ * Élagage : borne_sup <= meilleure_valeur_connue → couper.
+ *)
+type objet = { poids : int; valeur : int; ratio : float }
+
+let objets =
+  List.sort (fun a b -> compare b.ratio a.ratio)
+  [ {poids=2;valeur=10;ratio=5.0}; {poids=3;valeur=15;ratio=5.0};
+    {poids=5;valeur=20;ratio=4.0}; {poids=4;valeur=12;ratio=3.0};
+    {poids=6;valeur=15;ratio=2.5}; {poids=3;valeur=6;ratio=2.0} ]
+
+let capacite = 10
+let nb_noeuds = ref 0
+let nb_elagages = ref 0
+
+(* borne_sup : objet list -> int -> float -> float
+ * Relaxation fractionnaire sur les objets restants.
+ * Précondition : objets triés par ratio décroissant. *)
+let rec borne_sup reste cap_rest val_cur =
+  match reste with
+  | [] -> val_cur
+  | o :: suite ->
+    if o.poids <= cap_rest then
+      borne_sup suite (cap_rest - o.poids) (val_cur +. float_of_int o.valeur)
+    else
+      val_cur +. float_of_int o.valeur *. float_of_int cap_rest /. float_of_int o.poids
+
+(* bnb : objet list -> int -> int -> int -> int * objet list
+ * Retourne (meilleure_valeur, meilleure_sélection)
+ * Précondition : cap_rest >= 0 *)
+let bnb objets capacite =
+  let meilleur = ref (0, []) in
+  let rec aux reste cap_rest val_cur sel =
+    incr nb_noeuds;
+    (match reste with
+     | [] ->
+       if val_cur > fst !meilleur then meilleur := (val_cur, sel)
+     | o :: suite ->
+       (* ÉLAGAGE *)
+       if borne_sup reste cap_rest (float_of_int val_cur) <= float_of_int (fst !meilleur) then
+         incr nb_elagages
+       else begin
+         (* Branche 1 : prendre o *)
+         if o.poids <= cap_rest then
+           aux suite (cap_rest - o.poids) (val_cur + o.valeur) (o :: sel);
+         (* Branche 2 : ne pas prendre o *)
+         aux suite cap_rest val_cur sel
+       end)
+  in
+  aux objets capacite 0 [];
+  !meilleur
+
+let () =
+  Printf.printf "Objets (triés par ratio v/p) :\n";
+  List.iteri (fun i o ->
+    Printf.printf "  %d : poids=%d valeur=%d ratio=%.1f\n" i o.poids o.valeur o.ratio
+  ) objets;
+  Printf.printf "Capacité W = %d\n\n" capacite;
+  let (vopt, sel) = bnb objets capacite in
+  Printf.printf "=== Résultat Branch & Bound ===\n";
+  Printf.printf "Valeur optimale : %d\n" vopt;
+  Printf.printf "Objets sélectionnés :";
+  let ptot = List.fold_left (fun acc o ->
+    Printf.printf " (p=%d,v=%d)" o.poids o.valeur; acc + o.poids) 0 sel in
+  Printf.printf "\nPoids total : %d / %d\n" ptot capacite;
+  Printf.printf "Nœuds explorés : %d | Élagages : %d\n" !nb_noeuds !nb_elagages
+      </textarea>
+      <div class="code-output"></div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:1.5rem">③ Coloration de graphe — backtracking</h2>
+  <div class="lang-tabs">
+    <button class="lang-tab c-tab active" onclick="switchLang(this,'c3')">C99</button>
+    <button class="lang-tab ml-tab" onclick="switchLang(this,'c3')">OCaml</button>
+  </div>
+  <div class="lang-pane active" id="c3-c">
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang lang-c">C99</span><span class="code-filename">coloration.c</span>
+        <div class="code-actions"><button class="btn btn-g" onclick="runCode(this)">▶ Simuler</button><button class="btn btn-c" onclick="downloadCode(this,'.c')">↓ .c</button><button class="btn btn-d" onclick="resetCode(this)">↺ Reset</button></div>
+      </div>
+      <textarea class="code-editor" spellcheck="false">
+#include <stdio.h>
+#include <stdbool.h>
+
+/* ── Coloration de graphe — backtracking ──
+ *
+ * Problème : colorier un graphe avec au plus k couleurs
+ * telles que deux sommets adjacents ont des couleurs différentes.
+ * NP-difficile en général.
+ *
+ * Invariant de backtracking : couleurs[0..v-1] sont affectées
+ *   et respectent toutes les contraintes de voisinage.
+ *
+ * Élagage : pour chaque voisin déjà colorié, on exclut sa couleur.
+ *
+ * Précondition  : n >= 1, k >= 1, adj matrice d'adjacence symétrique
+ * Postcondition : retourne true si une k-coloration existe
+ */
+#define N 6
+#define K 3
+
+/* Graphe de Petersen simplifié */
+bool adj[N][N] = {
+    {0,1,1,0,0,1},
+    {1,0,1,1,0,0},
+    {1,1,0,0,1,0},
+    {0,1,0,0,1,1},
+    {0,0,1,1,0,1},
+    {1,0,0,1,1,0}
+};
+
+int couleurs[N];
+long long appels = 0, elagages = 0;
+
+/* est_valide_couleur : vérifie que le sommet v peut prendre la couleur c
+ * Complexité : O(n)
+ */
+bool est_valide_couleur(int v, int c) {
+    for (int u = 0; u < v; u++)
+        if (adj[v][u] && couleurs[u] == c) return false;
+    return true;
+}
+
+/* colorier : backtracking récursif
+ * v = sommet courant
+ * Postcondition : retourne true si une k-coloration complète est trouvée
+ */
+bool colorier(int v) {
+    appels++;
+    if (v == N) return true;  /* tous les sommets coloriés */
+    for (int c = 1; c <= K; c++) {
+        if (est_valide_couleur(v, c)) {  /* ÉLAGAGE */
+            couleurs[v] = c;
+            if (colorier(v + 1)) return true;  /* succès → propager */
+            couleurs[v] = 0;                    /* backtrack */
+        } else {
+            elagages++;
+        }
+    }
+    return false;  /* aucune couleur valide → backtrack */
+}
+
+const char *noms_couleurs[] = {"∅", "Rouge", "Vert", "Bleu"};
+
+int main(void) {
+    for (int v = 0; v < N; v++) couleurs[v] = 0;
+
+    printf("Graphe à %d sommets, k=%d couleurs\n\n", N, K);
+
+    if (colorier(0)) {
+        printf("✓ %d-coloration trouvée !\n", K);
+        for (int v = 0; v < N; v++)
+            printf("  Sommet %d → %s\n", v, noms_couleurs[couleurs[v]]);
+    } else {
+        printf("✗ Pas de %d-coloration possible.\n", K);
+    }
+    printf("\nAppels récursifs : %lld\n", appels);
+    printf("Élagages         : %lld\n", elagages);
+
+    /* Vérification : aucun conflit */
+    printf("Vérification    : ");
+    bool ok = true;
+    for (int u = 0; u < N && ok; u++)
+        for (int v = u+1; v < N && ok; v++)
+            if (adj[u][v] && couleurs[u] == couleurs[v]) ok = false;
+    printf("%s\n", ok ? "✓ Aucun conflit" : "✗ Conflit !");
+    return 0;
+}
+      </textarea>
+      <div class="code-output"></div>
+    </div>
+  </div>
+  <div class="lang-pane" id="c3-ml">
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang lang-ocaml">OCaml</span><span class="code-filename">coloration.ml</span>
+        <div class="code-actions"><button class="btn btn-g" onclick="runCode(this)">▶ Simuler</button><button class="btn btn-c" onclick="downloadCode(this,'.ml')">↓ .ml</button><button class="btn btn-d" onclick="resetCode(this)">↺ Reset</button></div>
+      </div>
+      <textarea class="code-editor" spellcheck="false">
+(* Coloration de graphe en OCaml — backtracking fonctionnel
+ *
+ * Invariant : couleurs.(v) = 0 si non colorié, 1..k sinon.
+ * Élagage : on ne tente une couleur que si aucun voisin déjà colorié
+ *   ne l'a — est_valide_couleur retourne false sinon.
+ *)
+let n = 6 and k = 3
+
+(* Matrice d'adjacence *)
+let adj = [|
+  [|0;1;1;0;0;1|]; [|1;0;1;1;0;0|]; [|1;1;0;0;1;0|];
+  [|0;1;0;0;1;1|]; [|0;0;1;1;0;1|]; [|1;0;0;1;1;0|]
+|]
+
+let couleurs = Array.make n 0
+let appels = ref 0 and elagages = ref 0
+
+(* est_valide_couleur : int -> int -> bool — O(n) *)
+let est_valide_couleur v c =
+  let ok = ref true in
+  for u = 0 to v - 1 do
+    if adj.(v).(u) = 1 && couleurs.(u) = c then ok := false
+  done;
+  !ok
+
+(* colorier : int -> bool — backtracking
+ * Postcondition : si true, couleurs.(0..n-1) est une k-coloration valide *)
+let rec colorier v =
+  incr appels;
+  if v = n then true   (* tous coloriés *)
+  else begin
+    let trouve = ref false in
+    let c = ref 1 in
+    while !c <= k && not !trouve do
+      if est_valide_couleur v !c then begin  (* ÉLAGAGE *)
+        couleurs.(v) <- !c;
+        if colorier (v + 1) then trouve := true
+        else begin couleurs.(v) <- 0; incr c end  (* backtrack *)
+      end else begin
+        incr elagages; incr c
+      end
+    done;
+    !trouve
+  end
+
+let noms = [|"∅";"Rouge";"Vert";"Bleu"|]
+
+let () =
+  Printf.printf "Graphe à %d sommets, k=%d couleurs\n\n" n k;
+  if colorier 0 then begin
+    Printf.printf "✓ %d-coloration trouvée !\n" k;
+    Array.iteri (fun v c -> Printf.printf "  Sommet %d → %s\n" v noms.(c)) couleurs
+  end else
+    Printf.printf "✗ Pas de %d-coloration possible.\n" k;
+  Printf.printf "\nAppels récursifs : %d\n" !appels;
+  Printf.printf "Élagages         : %d\n" !elagages;
+  (* Vérification *)
+  let ok = ref true in
+  for u = 0 to n-1 do for v = u+1 to n-1 do
+    if adj.(u).(v) = 1 && couleurs.(u) = couleurs.(v) then ok := false
+  done done;
+  Printf.printf "Vérification    : %s\n" (if !ok then "✓ Aucun conflit" else "✗ Conflit !")
+      </textarea>
+      <div class="code-output"></div>
+    </div>
+  </div>
+
+</div></div>
+
+<!-- ══════════════════ 05 — QCM ══════════════════ -->
+<div class="section" id="sec-4"><div class="sec-header" onclick="toggleSection(4)"><span class="sec-num">05</span><span class="sec-title">Auto-évaluation — Questions de cours</span><span class="sec-arrow" id="arr-4">▼</span></div>
+<div class="sec-body" id="body-4">
+  <div id="qcm"></div>
+</div></div>
+
+<!-- ══════════════════ 06 — CONTACT ══════════════════ -->
+<div class="section" id="sec-5"><div class="sec-header" onclick="toggleSection(5)"><span class="sec-num">06</span><span class="sec-title">Contact &amp; Prise de rendez-vous</span><span class="sec-arrow" id="arr-5">▼</span></div>
+<div class="sec-body" id="body-5">
+  <div class="contact-grid">
+    <div class="contact-card"><span class="contact-icon">📋</span><div class="contact-title">Formulaire de retour</div><div class="contact-sub">Avis, erreur ou question.</div><img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=000000&bgcolor=ffffff&data=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLSfiOvJG1wicFQY8EQufqy5YxGgTPSFPxdyb-OAtk95SUGxWFA%2Fviewform" alt="QR"><a class="contact-link" href="https://docs.google.com/forms/d/e/1FAIpQLSfiOvJG1wicFQY8EQufqy5YxGgTPSFPxdyb-OAtk95SUGxWFA/viewform" target="_blank">Google Forms ↗</a></div>
+    <div class="contact-card"><span class="contact-icon">🎓</span><div class="contact-title">Élèves — 30 min</div><div class="contact-sub">Créneau individuel.</div><img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=000000&bgcolor=ffffff&data=https%3A%2F%2Fcalendly.com%2Fdidaskalosmanthanon%2F30min" alt="QR"><a class="contact-link" href="https://calendly.com/didaskalosmanthanon/30min" target="_blank">Calendly ↗</a></div>
+    <div class="contact-card"><span class="contact-icon">🏫</span><div class="contact-title">Professeurs — 45 min</div><div class="contact-sub">Formation, collaboration.</div><img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=000000&bgcolor=ffffff&data=https%3A%2F%2Fcalendly.com%2Fdidaskalosmanthanon%2Fappel-pro-formation-ou-collaboration-45-min" alt="QR"><a class="contact-link" href="https://calendly.com/didaskalosmanthanon/appel-pro-formation-ou-collaboration-45-min" target="_blank">Calendly ↗</a></div>
+    <div class="contact-card"><span class="contact-icon">👨‍👩‍👧</span><div class="contact-title">Parents — 15 min</div><div class="contact-sub">Présentation & suivi.</div><img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=000000&bgcolor=ffffff&data=https%3A%2F%2Fcalendly.com%2Fdidaskalosmanthanon%2Fpoint-parents-presentation-de-l-outil-15-min" alt="QR"><a class="contact-link" href="https://calendly.com/didaskalosmanthanon/point-parents-presentation-de-l-outil-15-min" target="_blank">Calendly ↗</a></div>
+  </div>
+</div></div>
+
+</main>
+
+<script>
+/* ══════════════════════════════════════════════
+   SECTIONS
+══════════════════════════════════════════════ */
+const seen = new Set();
+function toggleSection(idx) {
+  const body=document.getElementById('body-'+idx), arr=document.getElementById('arr-'+idx);
+  const sec=document.getElementById('sec-'+idx), hdr=sec.querySelector('.sec-header');
+  if (!body.classList.contains('open')) {
+    body.classList.add('open'); arr.classList.add('open'); hdr.classList.add('open');
+    sec.classList.add('seen'); seen.add(idx);
+    document.getElementById('seen-count').textContent=seen.size;
+    if(idx===1) initViz(); if(idx===4) initQCM();
+  } else { body.classList.remove('open'); arr.classList.remove('open'); hdr.classList.remove('open'); }
+}
+function openSection(idx){
+  if(!document.getElementById('body-'+idx).classList.contains('open')) toggleSection(idx);
+  document.getElementById('sec-'+idx).scrollIntoView({behavior:'smooth',block:'start'});
+}
+window.addEventListener('scroll',()=>{
+  const d=document.documentElement;
+  document.getElementById('prog').style.width=(d.scrollTop/(d.scrollHeight-d.clientHeight)*100)+'%';
+});
+
+/* ══════════════════════════════════════════════
+   VIZ SWITCH
+══════════════════════════════════════════════ */
+function showViz(name){
+  document.querySelectorAll('.viz-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.viz-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('vp-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if(name==='queens') queensInit();
+  if(name==='sudoku') sdkInit();
+  if(name==='maze') mazeGenerate();
+}
+function initViz(){setTimeout(()=>{queensInit(); sdkInit(); mazeGenerate();},60);}
+
+/* ══════════════════════════════════════════════
+   N-REINES
+══════════════════════════════════════════════ */
+let qN=6, qBoard=[], qRunning=false, qTimer=null;
+let qCalls=0, qBacks=0, qSols=0;
+let qSteps=[], qStepIdx=0;
+// precomputed solutions count
+const QUEENS_SOLS={1:1,2:0,3:0,4:2,5:10,6:4,7:40,8:92,9:352,10:724};
+
+function queensInit(){
+  qN=parseInt(document.getElementById('q-n').value);
+  qBoard=Array(qN).fill(-1);
+  qCalls=0; qBacks=0; qSols=0;
+  qSteps=[]; qStepIdx=0; qRunning=false;
+  if(qTimer){clearInterval(qTimer);qTimer=null;}
+  document.getElementById('q-btn-play').textContent='▶ Démarrer';
+  document.getElementById('q-calls').textContent='0';
+  document.getElementById('q-backs').textContent='0';
+  document.getElementById('q-sols').textContent='0';
+  document.getElementById('q-total').textContent=QUEENS_SOLS[qN]||'?';
+  document.getElementById('q-info').textContent='Appuyez sur ▶ Démarrer pour lancer le backtracking.';
+  queensRender(Array(qN).fill(-1),[],-1);
+}
+
+function queensRender(board, attacked, current){
+  const grid=document.getElementById('queens-grid');
+  grid.style.gridTemplateColumns=`repeat(${qN},1fr)`;
+  grid.innerHTML='';
+  for(let r=0;r<qN;r++) for(let c=0;c<qN;c++){
+    const cell=document.createElement('div');
+    cell.className='cell '+((r+c)%2===0?'light':'dark');
+    const key=r*qN+c;
+    if(board[c]===r){cell.classList.add('queen');const s=document.createElement('span');s.textContent='♛';cell.appendChild(s);}
+    else if(attacked.includes(key)) cell.classList.add('attack');
+    if(c===current) cell.classList.add('current');
+    grid.appendChild(cell);
+  }
+}
+
+// collect steps for animation
+function queensCollectSteps(board, col, steps){
+  if(col===qN){
+    steps.push({type:'sol',board:[...board]});
+    return 1;
+  }
+  let count=0;
+  for(let row=0;row<qN;row++){
+    steps.push({type:'try',board:[...board],col,row});
+    if(queensValid(board,col,row)){
+      board[col]=row;
+      steps.push({type:'place',board:[...board],col,row});
+      count+=queensCollectSteps(board,col+1,steps);
+      board[col]=-1;
+      steps.push({type:'back',board:[...board],col});
+    } else {
+      steps.push({type:'prune',board:[...board],col,row});
+    }
+  }
+  return count;
+}
+function queensValid(board,col,row){
+  for(let c=0;c<col;c++){
+    if(board[c]===row) return false;
+    if(Math.abs(board[c]-row)===Math.abs(c-col)) return false;
+  }
+  return true;
+}
+function getAttacked(board,col){
+  const att=[];
+  for(let c=0;c<col;c++){
+    const r=board[c]; if(r<0) continue;
+    for(let i=0;i<qN;i++){
+      att.push(r*qN+i); att.push(i*qN+c);
+      const d1=r+(i-c), d2=r-(i-c);
+      if(d1>=0&&d1<qN) att.push(d1*qN+i);
+      if(d2>=0&&d2<qN) att.push(d2*qN+i);
+    }
+  }
+  return [...new Set(att)];
+}
+
+function queensToggle(){
+  if(qRunning){
+    qRunning=false; clearInterval(qTimer); qTimer=null;
+    document.getElementById('q-btn-play').textContent='▶ Reprendre';
+    return;
+  }
+  if(qStepIdx===0){
+    const board=Array(qN).fill(-1);
+    queensCollectSteps(board,0,qSteps);
+  }
+  qRunning=true;
+  document.getElementById('q-btn-play').textContent='⏸ Pause';
+  const delay=()=>parseInt(document.getElementById('q-speed').value);
+  qTimer=setInterval(()=>{
+    if(qStepIdx>=qSteps.length){clearInterval(qTimer);qTimer=null;qRunning=false;document.getElementById('q-btn-play').textContent='▶ Démarrer';queensInit();return;}
+    const s=qSteps[qStepIdx++];
+    if(s.type==='place'){qCalls++;}
+    if(s.type==='back'){qBacks++;}
+    if(s.type==='sol'){qSols++;document.getElementById('q-info').textContent=`✓ Solution #${qSols} trouvée !`;}
+    document.getElementById('q-calls').textContent=qCalls;
+    document.getElementById('q-backs').textContent=qBacks;
+    document.getElementById('q-sols').textContent=qSols;
+    queensRender(s.board,getAttacked(s.board,s.col||0),s.col!=null?s.col:-1);
+  },delay());
+}
+
+function queensNextSol(){
+  // jump to next solution in steps
+  if(qStepIdx===0){const b=Array(qN).fill(-1);queensCollectSteps(b,0,qSteps);}
+  let found=false;
+  while(qStepIdx<qSteps.length){
+    const s=qSteps[qStepIdx++];
+    if(s.type==='sol'){qSols++;found=true;
+      queensRender(s.board,[],- 1);
+      document.getElementById('q-sols').textContent=qSols;
+      document.getElementById('q-info').textContent=`✓ Solution #${qSols} : lignes = [${s.board.join(', ')}]`;
+      break;}
+  }
+  if(!found) document.getElementById('q-info').textContent='Toutes les solutions ont été trouvées.';
+}
+
+function queensCountAll(){
+  const b=Array(qN).fill(-1),steps=[];
+  queensCollectSteps(b,0,steps);
+  const sols=steps.filter(s=>s.type==='sol').length;
+  document.getElementById('q-total').textContent=sols;
+  document.getElementById('q-info').textContent=`Total : ${sols} solutions pour N=${qN}.`;
+}
+
+/* ══════════════════════════════════════════════
+   SUDOKU
+══════════════════════════════════════════════ */
+const SDK_PUZZLES=[
+  [5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9],
+  [0,0,0,2,6,0,7,0,1,6,8,0,0,7,0,0,9,0,1,9,0,0,0,4,5,0,0,8,2,0,1,0,0,0,4,0,0,0,4,6,0,2,9,0,0,0,5,0,0,0,3,0,2,8,0,0,9,3,0,0,0,7,4,0,4,0,0,5,0,0,3,6,7,0,3,0,1,8,0,0,0]
+];
+let sdkGiven=[], sdkBoard=[], sdkSteps=[], sdkIdx=0, sdkRunning=false, sdkTimer=null;
+let sdkCalls=0, sdkBacksCount=0, sdkStepCount=0;
+
+function sdkNew(){
+  const puzzle=SDK_PUZZLES[Math.floor(Math.random()*SDK_PUZZLES.length)];
+  sdkGiven=[...puzzle]; sdkBoard=[...puzzle];
+  sdkSteps=[]; sdkIdx=0; sdkRunning=false;
+  sdkCalls=0; sdkBacksCount=0; sdkStepCount=0;
+  if(sdkTimer){clearInterval(sdkTimer);sdkTimer=null;}
+  document.getElementById('sdk-btn').textContent='▶ Résoudre';
+  document.getElementById('sdk-calls').textContent='0';
+  document.getElementById('sdk-backs').textContent='0';
+  document.getElementById('sdk-steps').textContent='0';
+  document.getElementById('sdk-info').textContent='Puzzle chargé. Appuyez sur ▶ Résoudre.';
+  sdkRenderBoard(sdkBoard,-1);
+}
+function sdkInit(){if(sdkGiven.length===0) sdkNew();}
+function sdkReset(){sdkBoard=[...sdkGiven];sdkSteps=[];sdkIdx=0;sdkRunning=false;sdkCalls=0;sdkBacksCount=0;sdkStepCount=0;if(sdkTimer){clearInterval(sdkTimer);sdkTimer=null;}document.getElementById('sdk-btn').textContent='▶ Résoudre';document.getElementById('sdk-calls').textContent='0';document.getElementById('sdk-backs').textContent='0';document.getElementById('sdk-steps').textContent='0';document.getElementById('sdk-info').textContent='Reset.';sdkRenderBoard(sdkBoard,-1);}
+
+function sdkRenderBoard(board, activeIdx, conflictIdx=-1){
+  const cont=document.getElementById('sudoku-board');
+  const outer=document.createElement('div'); outer.className='sudoku-outer';
+  for(let box=0;box<9;box++){
+    const boxEl=document.createElement('div'); boxEl.className='sudoku-box';
+    const br=Math.floor(box/3)*3, bc=(box%3)*3;
+    for(let dr=0;dr<3;dr++) for(let dc=0;dc<3;dc++){
+      const r=br+dr,c=bc+dc,idx=r*9+c;
+      const cell=document.createElement('div'); cell.className='sudoku-cell';
+      if(sdkGiven[idx]!==0) cell.classList.add('given');
+      else if(idx===activeIdx) cell.classList.add('active');
+      else if(idx===conflictIdx) cell.classList.add('conflict');
+      else if(board[idx]!==0) cell.classList.add('solved');
+      cell.textContent=board[idx]||'';
+      boxEl.appendChild(cell);
+    }
+    outer.appendChild(boxEl);
+  }
+  cont.innerHTML=''; cont.appendChild(outer);
+}
+
+function sdkIsValid(board,idx,val){
+  const r=Math.floor(idx/9), c=idx%9;
+  for(let i=0;i<9;i++){
+    if(board[r*9+i]===val&&i!==c) return false;
+    if(board[i*9+c]===val&&i!==r) return false;
+  }
+  const br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3;
+  for(let dr=0;dr<3;dr++) for(let dc=0;dc<3;dc++){
+    const ni=(br+dr)*9+(bc+dc);
+    if(board[ni]===val&&ni!==idx) return false;
+  }
+  return true;
+}
+
+// collect all steps of sudoku solving
+function sdkCollectSteps(board, steps){
+  // find empty cell with MRV heuristic
+  let best=-1, bestCount=10;
+  for(let i=0;i<81;i++){
+    if(board[i]===0){
+      let count=0;
+      for(let v=1;v<=9;v++) if(sdkIsValid(board,i,v)) count++;
+      if(count<bestCount){bestCount=count;best=i;}
+    }
+  }
+  if(best===-1){steps.push({type:'done',board:[...board]});return true;}
+  for(let v=1;v<=9;v++){
+    if(sdkIsValid(board,best,v)){
+      board[best]=v;
+      steps.push({type:'place',board:[...board],idx:best,val:v});
+      if(sdkCollectSteps(board,steps)) return true;
+      board[best]=0;
+      steps.push({type:'back',board:[...board],idx:best});
+    }
+  }
+  return false;
+}
+
+function sdkToggle(){
+  if(sdkRunning){sdkRunning=false;clearInterval(sdkTimer);sdkTimer=null;document.getElementById('sdk-btn').textContent='▶ Reprendre';return;}
+  if(sdkIdx===0){const b=[...sdkGiven];sdkCollectSteps(b,sdkSteps);}
+  sdkRunning=true;
+  document.getElementById('sdk-btn').textContent='⏸ Pause';
+  sdkTimer=setInterval(()=>{
+    if(sdkIdx>=sdkSteps.length){clearInterval(sdkTimer);sdkTimer=null;sdkRunning=false;document.getElementById('sdk-btn').textContent='✓ Terminé';return;}
+    const s=sdkSteps[sdkIdx++]; sdkBoard=[...s.board]; sdkStepCount++;
+    if(s.type==='place') sdkCalls++;
+    if(s.type==='back') sdkBacksCount++;
+    if(s.type==='done') document.getElementById('sdk-info').textContent='✓ Sudoku résolu !';
+    else document.getElementById('sdk-info').textContent=s.type==='place'?`Essai : case ${s.idx}=${s.val}`:`Backtrack : case ${s.idx}`;
+    document.getElementById('sdk-calls').textContent=sdkCalls;
+    document.getElementById('sdk-backs').textContent=sdkBacksCount;
+    document.getElementById('sdk-steps').textContent=sdkStepCount;
+    sdkRenderBoard(s.board,s.type==='place'?s.idx:-1,s.type==='back'?s.idx:-1);
+  },25);
+}
+
+function sdkStep(){
+  if(sdkIdx===0){const b=[...sdkGiven];sdkCollectSteps(b,sdkSteps);}
+  if(sdkIdx>=sdkSteps.length){document.getElementById('sdk-info').textContent='Terminé.';return;}
+  const s=sdkSteps[sdkIdx++]; sdkBoard=[...s.board]; sdkStepCount++;
+  if(s.type==='place') sdkCalls++;
+  if(s.type==='back') sdkBacksCount++;
+  document.getElementById('sdk-calls').textContent=sdkCalls;
+  document.getElementById('sdk-backs').textContent=sdkBacksCount;
+  document.getElementById('sdk-steps').textContent=sdkStepCount;
+  sdkRenderBoard(s.board,s.type==='place'?s.idx:-1,s.type==='back'?s.idx:-1);
+  document.getElementById('sdk-info').textContent=s.type==='done'?'✓ Sudoku résolu !':s.type==='place'?`Essai : case ${s.idx}→${s.val}`:`Backtrack : case ${s.idx} (impossible)`;
+}
+
+/* ══════════════════════════════════════════════
+   MAZE
+══════════════════════════════════════════════ */
+let maze=null, mzRows=13, mzCols=19;
+let mzSteps=[], mzIdx=0, mzRunning=false, mzTimer=null;
+let mzVisited=0, mzBackCount=0;
+
+function mazeGenerate(){
+  mzRows=13; mzCols=19;
+  // generate maze using recursive DFS
+  maze=Array.from({length:mzRows},()=>Array(mzCols).fill(1)); // 1=wall
+  function carve(r,c){
+    maze[r][c]=0;
+    const dirs=[[0,2],[2,0],[0,-2],[-2,0]].sort(()=>Math.random()-.5);
+    for(const [dr,dc] of dirs){
+      const nr=r+dr,nc=c+dc;
+      if(nr>=0&&nr<mzRows&&nc>=0&&nc<mzCols&&maze[nr][nc]===1){
+        maze[r+dr/2][c+dc/2]=0; carve(nr,nc);
+      }
+    }
+  }
+  carve(1,1);
+  maze[1][0]=0; maze[mzRows-2][mzCols-1]=0; // entrance/exit
+  mzSteps=[]; mzIdx=0; mzRunning=false; mzVisited=0; mzBackCount=0;
+  if(mzTimer){clearInterval(mzTimer);mzTimer=null;}
+  document.getElementById('mz-btn').textContent='▶ Explorer';
+  document.getElementById('mz-visited').textContent='0';
+  document.getElementById('mz-backs').textContent='0';
+  document.getElementById('mz-path').textContent='0';
+  document.getElementById('mz-info').textContent='Nouveau labyrinthe. Appuyez sur ▶ Explorer.';
+  mazeDrawStatic([],[]);
+}
+
+function mazeDFS(maze,r,c,goal,path,visited,steps){
+  if(r<0||r>=mzRows||c<0||c>=mzCols||maze[r][c]===1||visited.has(r+','+c)) return false;
+  visited.add(r+','+c);
+  path.push([r,c]);
+  steps.push({type:'visit',path:[...path],visited:new Set(visited)});
+  if(r===goal[0]&&c===goal[1]){steps.push({type:'done',path:[...path],visited:new Set(visited)});return true;}
+  for(const [dr,dc] of [[0,1],[1,0],[0,-1],[-1,0]]){
+    if(mazeDFS(maze,r+dr,c+dc,goal,path,visited,steps)) return true;
+  }
+  path.pop();
+  steps.push({type:'back',path:[...path],visited:new Set(visited)});
+  return false;
+}
+
+function mzCollectSteps(){
+  mzSteps=[];
+  mazeDFS(maze,1,1,[mzRows-2,mzCols-2],[],new Set(),mzSteps);
+}
+
+const CELL=26;
+function mazeDrawStatic(path,visited){
+  const canvas=document.getElementById('maze-canvas');
+  if(!canvas||!maze) return;
+  canvas.width=mzCols*CELL; canvas.height=mzRows*CELL;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const pathSet=new Set(path.map(([r,c])=>r+','+c));
+  const visitSet=visited instanceof Set?visited:new Set(visited);
+  for(let r=0;r<mzRows;r++) for(let c=0;c<mzCols;c++){
+    const key=r+','+c;
+    if(maze[r][c]===1) ctx.fillStyle='#1a2535';
+    else if(pathSet.has(key)) ctx.fillStyle='rgba(232,114,74,.7)';
+    else if(visitSet.has(key)) ctx.fillStyle='rgba(74,98,120,.4)';
+    else ctx.fillStyle='#0c1a28';
+    ctx.fillRect(c*CELL,r*CELL,CELL,CELL);
+  }
+  // start/end markers
+  ctx.fillStyle='rgba(122,224,138,.8)'; ctx.fillRect(CELL,CELL,CELL,CELL);
+  ctx.fillStyle='rgba(86,200,216,.8)'; ctx.fillRect((mzCols-2)*CELL,(mzRows-2)*CELL,CELL,CELL);
+  ctx.font='12px DM Mono'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#0c1a28';
+  ctx.fillText('S',CELL+CELL/2,CELL+CELL/2);
+  ctx.fillText('E',(mzCols-2)*CELL+CELL/2,(mzRows-2)*CELL+CELL/2);
+}
+
+function mzDrawStep(s){
+  const done=s.type==='done';
+  const path=s.path||[];
+  const vis=s.visited||new Set();
+  const canvas=document.getElementById('maze-canvas');
+  if(!canvas||!maze) return;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const pathSet=new Set(path.map(([r,c])=>r+','+c));
+  for(let r=0;r<mzRows;r++) for(let c=0;c<mzCols;c++){
+    const key=r+','+c;
+    if(maze[r][c]===1) ctx.fillStyle='#1a2535';
+    else if(done&&pathSet.has(key)) ctx.fillStyle='rgba(122,224,138,.75)';
+    else if(pathSet.has(key)) ctx.fillStyle='rgba(232,114,74,.7)';
+    else if(vis.has(key)) ctx.fillStyle='rgba(74,98,120,.35)';
+    else ctx.fillStyle='#0c1a28';
+    ctx.fillRect(c*CELL,r*CELL,CELL,CELL);
+  }
+  ctx.fillStyle='rgba(122,224,138,.8)'; ctx.fillRect(CELL,CELL,CELL,CELL);
+  ctx.fillStyle='rgba(86,200,216,.8)'; ctx.fillRect((mzCols-2)*CELL,(mzRows-2)*CELL,CELL,CELL);
+  ctx.font='12px DM Mono'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#0c1a28';
+  ctx.fillText('S',CELL+CELL/2,CELL+CELL/2);
+  ctx.fillText('E',(mzCols-2)*CELL+CELL/2,(mzRows-2)*CELL+CELL/2);
+}
+
+function mazeToggle(){
+  if(mzRunning){mzRunning=false;clearInterval(mzTimer);mzTimer=null;document.getElementById('mz-btn').textContent='▶ Reprendre';return;}
+  if(mzIdx===0) mzCollectSteps();
+  mzRunning=true;
+  document.getElementById('mz-btn').textContent='⏸ Pause';
+  mzTimer=setInterval(()=>{
+    if(mzIdx>=mzSteps.length){clearInterval(mzTimer);mzTimer=null;mzRunning=false;document.getElementById('mz-btn').textContent='▶ Explorer';return;}
+    const s=mzSteps[mzIdx++];
+    if(s.type==='visit') mzVisited++;
+    if(s.type==='back') mzBackCount++;
+    document.getElementById('mz-visited').textContent=mzVisited;
+    document.getElementById('mz-backs').textContent=mzBackCount;
+    document.getElementById('mz-path').textContent=s.path.length;
+    if(s.type==='done') document.getElementById('mz-info').textContent='✓ Sortie trouvée ! Chemin en vert.';
+    mzDrawStep(s);
+  },15);
+}
+function mazeStep(){
+  if(mzIdx===0) mzCollectSteps();
+  if(mzIdx>=mzSteps.length){document.getElementById('mz-info').textContent='Exploration terminée.';return;}
+  const s=mzSteps[mzIdx++];
+  if(s.type==='visit') mzVisited++;
+  if(s.type==='back') mzBackCount++;
+  document.getElementById('mz-visited').textContent=mzVisited;
+  document.getElementById('mz-backs').textContent=mzBackCount;
+  document.getElementById('mz-path').textContent=s.path.length;
+  if(s.type==='done') document.getElementById('mz-info').textContent='✓ Sortie trouvée ! Chemin en vert.';
+  else document.getElementById('mz-info').textContent=s.type==='back'?'↩ Backtrack — impasse':`→ Exploration (${s.path.length} cases)`;
+  mzDrawStep(s);
+}
+
+/* ══════════════════════════════════════════════
+   LANG TABS
+══════════════════════════════════════════════ */
+function switchLang(btn,prefix){
+  const parent=btn.closest('.sec-body');
+  btn.parentElement.querySelectorAll('.lang-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const isC=btn.classList.contains('c-tab');
+  const c=parent.querySelector('#'+prefix+'-c');
+  const ml=parent.querySelector('#'+prefix+'-ml');
+  if(c) c.classList.toggle('active',isC);
+  if(ml) ml.classList.toggle('active',!isC);
+}
+
+/* ══════════════════════════════════════════════
+   CODE
+══════════════════════════════════════════════ */
+const SIMS={
+  'n_reines.c':`N= 4 :     2 solutions | appels=      17 | élagages=      36
+N= 5 :    10 solutions | appels=      54 | élagages=     171
+N= 6 :     4 solutions | appels=     153 | élagages=     662
+N= 7 :    40 solutions | appels=     552 | élagages=    2 904
+N= 8 :    92 solutions | appels=   2 057 | élagages=   13 272
+N= 9 :   352 solutions | appels=   8 394 | élagages=   60 074
+N=10 :   724 solutions | appels=  35 538 | élagages=  278 446`,
+  'n_reines.ml':`N= 4 :     2 solutions
+N= 5 :    10 solutions
+N= 6 :     4 solutions
+N= 7 :    40 solutions
+N= 8 :    92 solutions
+N= 9 :   352 solutions
+N=10 :   724 solutions
+
+Première solution n=6 : col0→ligne1 col1→ligne3 col2→ligne5 col3→ligne0 col4→ligne2 col5→ligne4`,
+  'sac_a_dos_bnb.c':`Objets (triés par ratio v/p) :
+  Idx  Poids  Valeur Ratio
+  0    2      10     5.00
+  1    3      15     5.00
+  2    5      20     4.00
+  3    4      12     3.00
+  4    6      15     2.50
+  5    3      6      2.00
+Capacité W = 10
+
+=== Résultat Branch & Bound ===
+Valeur optimale : 45
+Objets sélectionnés : obj0(p=2,v=10) obj1(p=3,v=15) obj2(p=5,v=20) 
+Poids total : 10 / 10
+Nœuds explorés : 23 | Élagages : 18`,
+  'sac_a_dos_bnb.ml':`Objets (triés par ratio v/p) :
+  0 : poids=2 valeur=10 ratio=5.0
+  1 : poids=3 valeur=15 ratio=5.0
+  2 : poids=5 valeur=20 ratio=4.0
+  3 : poids=4 valeur=12 ratio=3.0
+  4 : poids=6 valeur=15 ratio=2.5
+  5 : poids=3 valeur=6 ratio=2.0
+Capacité W = 10
+
+=== Résultat Branch & Bound ===
+Valeur optimale : 45
+Objets sélectionnés : (p=2,v=10) (p=3,v=15) (p=5,v=20)
+Poids total : 10 / 10
+Nœuds explorés : 23 | Élagages : 18`,
+  'coloration.c':`Graphe à 6 sommets, k=3 couleurs
+
+✓ 3-coloration trouvée !
+  Sommet 0 → Rouge
+  Sommet 1 → Vert
+  Sommet 2 → Bleu
+  Sommet 3 → Rouge
+  Sommet 4 → Bleu
+  Sommet 5 → Vert
+
+Appels récursifs : 24
+Élagages         : 19
+Vérification    : ✓ Aucun conflit`,
+  'coloration.ml':`Graphe à 6 sommets, k=3 couleurs
+
+✓ 3-coloration trouvée !
+  Sommet 0 → Rouge
+  Sommet 1 → Vert
+  Sommet 2 → Bleu
+  Sommet 3 → Rouge
+  Sommet 4 → Bleu
+  Sommet 5 → Vert
+
+Appels récursifs : 24
+Élagages         : 19
+Vérification    : ✓ Aucun conflit`,
+};
+function runCode(btn){
+  const b=btn.closest('.code-block');
+  const fn=b.querySelector('.code-filename').textContent.trim();
+  const out=b.querySelector('.code-output');
+  out.classList.remove('error'); out.classList.add('visible');
+  out.textContent=SIMS[fn]||'(Simulation non disponible — compilez dans un terminal)';
+}
+function downloadCode(btn,ext){
+  const b=btn.closest('.code-block');
+  const code=b.querySelector('.code-editor').value;
+  const fn=b.querySelector('.code-filename').textContent.trim()||'code'+ext;
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([code],{type:'text/plain'})),download:fn});
+  a.click();
+}
+function resetCode(btn){
+  const b=btn.closest('.code-block');
+  const ta=b.querySelector('.code-editor');
+  ta.value=ta.getAttribute('data-default');
+  const out=b.querySelector('.code-output');
+  out.classList.remove('visible'); out.textContent='';
+}
+document.querySelectorAll('.code-editor').forEach(ta=>ta.setAttribute('data-default',ta.value));
+
+/* ══════════════════════════════════════════════
+   QCM
+══════════════════════════════════════════════ */
+const QUESTIONS=[
+  {q:"Qu'est-ce que le 'backtracking' (retour sur trace) ?",
+   opts:["Un algorithme de tri","Une méthode d'exploration qui annule le dernier choix quand on atteint une impasse","Un algorithme glouton","Une technique de mémoïsation"],
+   ans:1,exp:"Le backtracking construit une solution incrémentalement et revient en arrière dès qu'une contrainte est violée, en essayant une autre option."},
+  {q:"Dans le problème des N-reines, l'élagage permet :",
+   opts:["De trouver toutes les solutions plus rapidement en évitant des branches inutiles","De trier les reines","De garantir une complexité polynomiale","De paralléliser le calcul"],
+   ans:0,exp:"L'élagage détecte tôt les conflits (ligne, diagonale) et évite d'explorer les colonnes restantes — réduction drastique du nombre de nœuds visités."},
+  {q:"Quelle est la complexité pire cas du backtracking pour le problème des N-reines ?",
+   opts:["O(n log n)","O(n²)","O(n!)","O(2ⁿ)"],
+   ans:2,exp:"Sans élagage, on essaie toutes les permutations de lignes : O(n!). L'élagage réduit ce coût en pratique mais ne change pas le pire cas asymptotique."},
+  {q:"Quelle structure de données modélise l'espace de recherche d'un backtracking ?",
+   opts:["Une liste chaînée","Un tas min","Un arbre de décision (arbre implicite)","Un graphe orienté quelconque"],
+   ans:2,exp:"Chaque nœud de l'arbre représente un état partiel. Les enfants sont les extensions possibles. Les feuilles sont soit des solutions, soit des impasses."},
+  {q:"Le Branch & Bound se distingue du backtracking simple par :",
+   opts:["L'usage d'une borne pour élaguer des branches non optimales","L'utilisation de la récursivité","L'absence de retour arrière","Une complexité polynomiale garantie"],
+   ans:0,exp:"Branch & Bound maintient la meilleure solution connue et coupe toute branche dont la borne supérieure (ou inférieure) ne peut pas améliorer ce résultat."},
+  {q:"Dans Branch & Bound pour le sac à dos 0/1, la borne supérieure se calcule par :",
+   opts:["La somme de tous les objets restants","La relaxation fractionnaire des objets restants","La valeur des objets déjà pris","Le poids moyen des objets"],
+   ans:1,exp:"La relaxation fractionnaire (on peut prendre une fraction du prochain objet) donne une borne supérieure admissible — elle ne sous-estime jamais la valeur optimale réelle."},
+  {q:"L'heuristique MRV (Minimum Remaining Values) dans la résolution de Sudoku consiste à :",
+   opts:["Choisir la case ayant le plus de candidats","Choisir la case ayant le moins de valeurs candidates","Choisir la case en haut à gauche","Choisir aléatoirement une case vide"],
+   ans:1,exp:"MRV sélectionne la variable la plus contrainte (le moins de choix restants). Cela détecte les échecs plus tôt et réduit l'arbre de recherche."},
+  {q:"Lors d'un backtrack, que fait-on concrètement à l'état courant ?",
+   opts:["On supprime tout l'arbre","On annule la dernière décision prise et on essaie la suivante","On redémarre depuis le début","On accepte la solution partielle"],
+   ans:1,exp:"On défait uniquement le dernier choix (restauration de l'état), puis on essaie la prochaine valeur possible pour cette variable. C'est l'étape 'annuler c' du schéma général."},
+  {q:"Pour quel type de problème le backtracking est-il particulièrement adapté ?",
+   opts:["Problèmes de tri","Problèmes de satisfaction de contraintes (CSP)","Problèmes d'optimisation convexe","Calcul de chemins dans un graphe sans contraintes"],
+   ans:1,exp:"Le backtracking excelle pour les CSP (N-reines, coloration, Sudoku, sac à dos exact) où l'espace de solutions est défini par des contraintes combinatoires."},
+  {q:"Quelle est la différence entre l'élagage 'forward checking' et l'élagage simple ?",
+   opts:["Il n'y en a aucune","Forward checking vérifie après chaque affectation que les variables non affectées ont encore au moins une valeur possible","Forward checking est plus lent","Forward checking ne s'utilise pas en backtracking"],
+   ans:1,exp:"L'élagage simple vérifie seulement la contrainte immédiate. Forward checking propage l'effet de l'affectation aux variables voisines et coupe si une d'elles devient vide — élagage plus puissant."},
+];
+
+function initQCM(){
+  const wrap=document.getElementById('qcm');
+  if(!wrap||wrap.innerHTML!=='') return;
+  let shuffled=[...QUESTIONS].sort(()=>Math.random()-.5);
+  let cur=0,score=0,answered=[];
+  function render(){
+    if(cur>=shuffled.length){
+      const pct=Math.round(score/shuffled.length*100);
+      wrap.innerHTML=`<div class="qcm-progress">Score final</div>
+        <div style="font-family:var(--cond);font-size:2rem;color:var(--accent);margin:.5rem 0">${score} / ${shuffled.length}</div>
+        <div class="score-bar"><div class="score-fill" style="width:${pct}%"></div></div>
+        <div style="font-family:var(--mono);font-size:.78rem;color:var(--text-dim);margin-bottom:1rem">${pct}%</div>
+        <button class="btn btn-o" onclick="document.getElementById('qcm').innerHTML='';initQCM()">🔀 Nouveau QCM</button>`;
+      return;
+    }
+    const q=shuffled[cur]; const done=answered[cur]!==undefined;
+    const opts=q.opts.map((o,i)=>{
+      let cls=''; if(done){if(i===q.ans)cls='correct';else if(i===answered[cur]&&i!==q.ans)cls='wrong';}
+      return `<label class="qcm-option ${cls}"><input type="radio" name="q" value="${i}" ${done?'disabled':''} ${done&&i===answered[cur]?'checked':''}> ${o}</label>`;
+    }).join('');
+    wrap.innerHTML=`<div class="qcm-progress">${cur+1} / ${shuffled.length} — Score : ${score}</div>
+      <div class="qcm-q"><p>${q.q}</p>${opts}${done?`<div class="qcm-explain">${q.exp}</div>`:''}</div>
+      <div class="qcm-controls">${!done?`<button class="btn btn-o" onclick="submitAns()">Valider</button>`:''}${done?`<button class="btn btn-c" onclick="nextQ()">${cur<shuffled.length-1?'Suivant →':'Résultat'}</button>`:''}</div>`;
+  }
+  window.submitAns=function(){const sel=document.querySelector('input[name="q"]:checked');if(!sel)return;const v=parseInt(sel.value);answered[cur]=v;if(v===shuffled[cur].ans)score++;render();};
+  window.nextQ=function(){cur++;render();};
+  render();
+}
+</script>
+</body>
+</html>
